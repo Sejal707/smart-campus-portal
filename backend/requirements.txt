@@ -1,0 +1,13 @@
+flask
+flask-cors
+flask-jwt-extended
+flask-pymongo
+pymongo
+python-dotenv
+boto3
+opencv-python-headless
+face_recognition
+numpy
+Pillow
+gunicorn
+requests
