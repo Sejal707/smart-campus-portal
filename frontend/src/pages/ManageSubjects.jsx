@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { BookOpenText, LoaderCircle, MapPinned, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpenText, LoaderCircle, MapPinned, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import api from "../api/axios";
+import LocationPickerModal from "../components/LocationPickerModal";
 
 
 function getErrorMessage(error) {
@@ -23,6 +24,7 @@ const emptyForm = {
 export default function ManageSubjects() {
   const [subjects, setSubjects] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [editingSubjectCode, setEditingSubjectCode] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +35,7 @@ export default function ManageSubjects() {
     "Type at least 3 characters to search for a classroom or campus location."
   );
   const [locationSelected, setLocationSelected] = useState(false);
+  const [mapPickerOpen, setMapPickerOpen] = useState(false);
 
   const loadSubjects = async () => {
     setLoading(true);
@@ -129,6 +132,36 @@ export default function ManageSubjects() {
     }));
   };
 
+  const handleMapLocationConfirm = (location) => {
+    handleLocationSelect(location);
+    setMapPickerOpen(false);
+  };
+
+  const handleEdit = (subject) => {
+    setEditingSubjectCode(subject.subject_code);
+    setForm({
+      subject_code: subject.subject_code,
+      subject_name: subject.subject_name || "",
+      faculty: subject.faculty || "",
+      location_name: subject.location_name || "",
+      latitude: String(subject.latitude ?? ""),
+      longitude: String(subject.longitude ?? ""),
+      allowed_radius_meters: String(subject.allowed_radius_meters ?? 90)
+    });
+    setLocationQuery(subject.location_name || "");
+    setLocationOptions([]);
+    setLocationSelected(true);
+    setLocationHelper("Editing subject. You can keep the location, search again, or pick from the map.");
+    setError("");
+  };
+
+  const resetForm = () => {
+    setForm(emptyForm);
+    setEditingSubjectCode("");
+    resetLocationState();
+    setError("");
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSubmitting(true);
@@ -141,9 +174,12 @@ export default function ManageSubjects() {
     }
 
     try {
-      await api.post("/api/subjects", form);
-      setForm(emptyForm);
-      resetLocationState();
+      if (editingSubjectCode) {
+        await api.put(`/api/subjects/${editingSubjectCode}`, form);
+      } else {
+        await api.post("/api/subjects", form);
+      }
+      resetForm();
       await loadSubjects();
     } catch (submitError) {
       setError(getErrorMessage(submitError));
@@ -174,7 +210,7 @@ export default function ManageSubjects() {
           </div>
           <div>
             <h2 className="section-title">Manage Subjects</h2>
-            <p className="mt-1 text-slate-300/75">Create subjects, assign faculty, and maintain the catalog.</p>
+            <p className="mt-1 text-slate-300/75">Create subjects, edit existing ones, and maintain the catalog.</p>
           </div>
         </div>
 
@@ -184,6 +220,7 @@ export default function ManageSubjects() {
             placeholder="Code"
             value={form.subject_code}
             onChange={(event) => setForm((current) => ({ ...current, subject_code: event.target.value }))}
+            disabled={Boolean(editingSubjectCode)}
             required
           />
           <input
@@ -202,7 +239,17 @@ export default function ManageSubjects() {
           />
 
           <div className="lg:col-span-2">
-            <label className="mb-2 block text-sm text-slate-300">Search Classroom / Location</label>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <label className="block text-sm text-slate-300">Search Classroom / Location</label>
+              <button
+                type="button"
+                onClick={() => setMapPickerOpen(true)}
+                className="inline-flex items-center gap-2 rounded-2xl border border-cyan/20 bg-cyan/10 px-4 py-2 text-sm text-cyan transition hover:bg-cyan/20"
+              >
+                <MapPinned className="h-4 w-4" />
+                Open Map Picker
+              </button>
+            </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
@@ -266,8 +313,13 @@ export default function ManageSubjects() {
           />
           <button type="submit" className="primary-button" disabled={submitting}>
             <Plus className="h-4 w-4" />
-            {submitting ? "Adding..." : "Add Subject"}
+            {submitting ? (editingSubjectCode ? "Saving..." : "Adding...") : editingSubjectCode ? "Save Changes" : "Add Subject"}
           </button>
+          {editingSubjectCode ? (
+            <button type="button" onClick={resetForm} className="secondary-button">
+              Cancel Edit
+            </button>
+          ) : null}
         </form>
       </section>
 
@@ -306,14 +358,24 @@ export default function ManageSubjects() {
                       </p>
                     </td>
                     <td className="px-6 py-4">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(subject.subject_code)}
-                        className="inline-flex items-center gap-2 rounded-2xl border border-rose-400/20 bg-rose-500/10 px-4 py-2 text-sm text-rose-100 transition hover:bg-rose-500/20"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Delete
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(subject)}
+                          className="inline-flex items-center gap-2 rounded-2xl border border-cyan/20 bg-cyan/10 px-4 py-2 text-sm text-cyan transition hover:bg-cyan/20"
+                        >
+                          <Pencil className="h-4 w-4" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(subject.subject_code)}
+                          className="inline-flex items-center gap-2 rounded-2xl border border-rose-400/20 bg-rose-500/10 px-4 py-2 text-sm text-rose-100 transition hover:bg-rose-500/20"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -329,6 +391,18 @@ export default function ManageSubjects() {
           </table>
         </div>
       </div>
+
+      <LocationPickerModal
+        open={mapPickerOpen}
+        onClose={() => setMapPickerOpen(false)}
+        initialCenter={
+          form.latitude && form.longitude
+            ? { latitude: Number(form.latitude), longitude: Number(form.longitude) }
+            : null
+        }
+        initialLocationName={form.location_name}
+        onConfirm={handleMapLocationConfirm}
+      />
     </div>
   );
 }
