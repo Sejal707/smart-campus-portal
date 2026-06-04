@@ -3,23 +3,18 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: /
+        VITE_API_URL: ${VITE_API_URL:-/}
     ports:
-      - "80:80"
+      - "3000:80"
     depends_on:
       - backend
+    restart: unless-stopped
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+    env_file:
+      - .env
     ports:
       - "5000:5000"
-    environment:
-      - MONGO_URI=${MONGO_URI}
-      - JWT_SECRET=${JWT_SECRET}
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-      - AWS_REGION=${AWS_REGION}
-      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
-      - FLASK_ENV=${FLASK_ENV}
-      - EC2_PUBLIC_IP=${EC2_PUBLIC_IP}
-    restart: always
+    restart: unless-stopped

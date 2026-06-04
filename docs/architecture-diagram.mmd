@@ -1,0 +1,34 @@
+flowchart TB
+    U[Students and Admins]
+    F[Frontend Web App\nReact + Vite + Tailwind + Charts + Leaflet]
+    B[Backend API\nFlask + JWT + Face Verification + Attendance Logic]
+
+    DB[(MongoDB Atlas\nstudents, subjects, marks,\nattendance, announcements)]
+    S3[(AWS S3\nface images)]
+    GEO[OpenStreetMap / Nominatim\nlocation search and reverse geocoding]
+    JWT[JWT Authentication\nrole and identity claims]
+
+    GH[GitHub Repository]
+    J[Jenkins Pipeline]
+    DC[Docker Compose]
+    EC2[AWS EC2 Ubuntu Host]
+    PUB[Public Access via EC2 IP]
+
+    U --> F
+    F -->|HTTP / JSON / JWT| B
+    B --> DB
+    B --> S3
+    B --> GEO
+    B --> JWT
+
+    GH --> J --> DC --> EC2 --> PUB
+
+    classDef app fill:#122340,stroke:#60a5fa,color:#e2e8f0,stroke-width:2px;
+    classDef data fill:#10223f,stroke:#34d399,color:#e2e8f0,stroke-width:2px;
+    classDef cloud fill:#10223f,stroke:#f59e0b,color:#e2e8f0,stroke-width:2px;
+    classDef deploy fill:#2a160d,stroke:#fb923c,color:#fff7ed,stroke-width:2px;
+
+    class F,B app;
+    class DB,JWT,GEO data;
+    class S3,EC2 cloud;
+    class GH,J,DC,PUB deploy;
