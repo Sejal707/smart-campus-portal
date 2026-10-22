@@ -1,7 +1,5 @@
 # Smart Campus Student Portal
 
-**Prepared by:** Sejal Sharma  
-**Registration Number:** RA2211003010208
 
 ![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61dafb?style=for-the-badge&logo=react&logoColor=06141b)
 ![Flask](https://img.shields.io/badge/Backend-Flask-111827?style=for-the-badge&logo=flask&logoColor=white)
